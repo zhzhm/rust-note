@@ -863,6 +863,7 @@ onUnmounted(() => {
   flex-grow: 1;
   padding: 20px;
   overflow-y: auto;
+  overflow-x: auto;
   color: #d4d4d4;
 }
 
@@ -1001,6 +1002,12 @@ onUnmounted(() => {
 /* -------------------------
    Asciidoc Rendering Styles (For Preview)
    ------------------------------- */
+/* Soft wrap for all rendered preview content so wide text never overflows the pane */
+.preview-content * {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
 .preview-content h1,
 .preview-content h2,
 .preview-content h3,
@@ -1024,6 +1031,12 @@ onUnmounted(() => {
 .preview-content table {
   border-collapse: collapse;
   margin: 15px 0;
+  max-width: 100%;
+}
+
+.preview-content img {
+  max-width: 100%;
+  height: auto;
 }
 
 .preview-content th,
@@ -1094,11 +1107,18 @@ onUnmounted(() => {
   color: #aaa;
 }
 
+.preview-content pre {
+  white-space: pre-wrap;
+}
+
 .code-block pre {
   background-color: #2d2d2d;
   padding: 15px;
   border-radius: 5px;
   overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-wrap: break-word;
 }
 
 .code-block code {
