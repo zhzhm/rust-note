@@ -298,9 +298,10 @@ function greeting(name) {
       if (files.value.length > 0) {
         // Always preserve children cache for already expanded directories
         // This keeps the expansion state after refresh
+        // (`children != null` counts as expanded even when the directory is empty)
         const mergedEntries = newEntries.map(newEntry => {
           const oldEntry = files.value.find(e => e.path === newEntry.path)
-          if (oldEntry && oldEntry.is_dir && oldEntry.children != null && oldEntry.children.length > 0) {
+          if (oldEntry && oldEntry.is_dir && oldEntry.children != null) {
             return { ...newEntry, children: oldEntry.children }
           }
           return newEntry
@@ -364,7 +365,11 @@ function greeting(name) {
         const rest = entryPath.slice(prefix.length)
         // Only direct children: no more slashes in the remaining path
         if (rest && !rest.includes('/')) {
-          children.push({ ...entry, children: entry.is_dir ? (entry.children ?? []) : null })
+          // Index entries are flat (children always null), so freshly built nodes
+          // must start collapsed. Expansion state is tracked solely by
+          // `children != null` — never initialize directories with `[]`,
+          // otherwise the arrow shows "expanded" while nothing is rendered.
+          children.push({ ...entry, children: null })
         }
       }
     }
@@ -407,14 +412,28 @@ function greeting(name) {
    */
   function refreshExpandedDirectories(entries: FileEntry[]) {
     for (const entry of entries) {
-      if (entry.is_dir && entry.children != null && fileIndex.value.length > 0) {
-        // Update children from the latest cache
-        entry.children = findDirectChildren(entry.path)
-        // Recursively refresh any expanded subdirectories
-        if (entry.children) {
-          refreshExpandedDirectories(entry.children)
+      if (!entry.is_dir || entry.children == null || fileIndex.value.length === 0) continue
+
+      // 重建子节点前，先记住哪些子目录处于展开状态，刷新后需要还原
+      const expandedChildPaths = new Set<string>()
+      for (const child of entry.children) {
+        if (child.is_dir && child.children != null) {
+          expandedChildPaths.add(child.path.replace(/\\/g, '/'))
         }
       }
+
+      // Update children from the latest cache
+      entry.children = findDirectChildren(entry.path)
+
+      // Restore the expansion state of nested directories
+      for (const child of entry.children) {
+        if (child.is_dir && expandedChildPaths.has(child.path.replace(/\\/g, '/'))) {
+          child.children = findDirectChildren(child.path)
+        }
+      }
+
+      // Recursively refresh any expanded subdirectories
+      refreshExpandedDirectories(entry.children)
     }
   }
 
