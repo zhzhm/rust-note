@@ -855,7 +855,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
-  background-color: #1a1a2e;
+  background-color: #1e1e1e;
   box-shadow: -2px 0 5px rgba(0, 0, 0, 0.3);
 }
 
